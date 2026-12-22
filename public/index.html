@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DOIT4ME</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c96442">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DOIT4ME">
+
+<meta name="description" content="Search student scores, upload Excel, Word, PDF or photos, check the table, and export Excel, Word or PowerPoint.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+:root{--bg:#faf9f6;--fg:#1f1e1b;--muted:#7a776f;--card:#fff;--line:#d9d6cf;--accent:#c96442;--accent2:#f5e6de;--head:#f1efea;--bad:#fff0ed;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#262624;--fg:#ececea;--muted:#a3a097;--card:#30302e;--line:#4a4a46;--accent:#e08a6d;--accent2:#3d302a;--head:#3a3a37;--bad:#4a2a25;color-scheme:dark}}
+*{box-sizing:border-box}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;letter-spacing:.02em}
+.right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.note{color:var(--muted);font-size:13px}
+main{flex:1;overflow-y:auto;width:100%;max-width:1000px;margin:0 auto;padding:16px 16px 8px}
+h1{font-size:24px;font-weight:500;text-align:center;margin:28px 0 16px}
+h3{margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip,.ghost,.btn{font:inherit;cursor:pointer;border-radius:999px;padding:7px 14px;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.chip:hover,.ghost:hover{border-color:var(--accent)}
+.btn{background:var(--accent);color:#fff;border-color:var(--accent);border-radius:8px}
+.btn.ghost{background:none;color:var(--fg);border-color:var(--line)}
+.ghost{padding:4px 10px;border-radius:8px}
+.bubble{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.bubble.me{background:var(--accent2);border-color:transparent;margin-left:auto;max-width:80%}
+.status{font-size:13px;color:var(--muted);margin:6px 0}
+.sheet-wrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table.sheet{border-collapse:collapse;min-width:100%;font-size:14px}
+.sheet th,.sheet td{border:1px solid var(--line);padding:0;white-space:nowrap}
+.sheet thead th{position:sticky;top:0;z-index:2;background:var(--head);color:var(--muted);font-weight:600;padding:4px 10px;text-align:center}
+.sheet .corner{width:44px}
+.sheet .rownum{position:sticky;left:0;z-index:1;background:var(--head);color:var(--muted);text-align:center;width:44px;font-weight:500}
+.sheet .head-row td{background:var(--accent2);font-weight:700;padding:6px 10px}
+.sheet td.calc{padding:6px 10px;text-align:right}
+.sheet td.center{text-align:center;padding:4px}
+.sheet input.c{width:100%;min-width:80px;border:0;background:transparent;color:var(--fg);font:inherit;padding:6px 8px}
+.sheet input.c.num{min-width:60px;text-align:right}
+.sheet input.c:focus{background:var(--accent2);outline:2px solid var(--accent);outline-offset:-2px}
+.sheet tr.bad td{background:var(--bad)}
+footer{padding:10px 16px 14px;background:var(--bg)}
+.composer{position:relative;max-width:1000px;margin:0 auto;display:flex;align-items:flex-end;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--fg);font:inherit;padding:9px 6px;max-height:160px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:20px;cursor:pointer;flex:none}
+.round.send{background:var(--accent);border-color:var(--accent);color:#fff}
+.menu{position:absolute;bottom:58px;left:8px;min-width:260px;padding:6px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--fg);padding:10px;border-radius:8px;font:inherit;cursor:pointer}
+.menu button:hover{background:var(--accent2)}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:14px;width:min(600px,94vw)}
+dialog textarea{width:100%;min-height:200px;border:1px solid var(--line);border-radius:8px;padding:8px}
+dialog canvas{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.sliders{display:grid;gap:6px;margin:10px 0}
+.sliders label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+.dlg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:8px 0 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{font:inherit;cursor:pointer;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#sheetSearch{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:220px}
+.clickable{cursor:pointer}
+#docSearch{font:inherit;padding:7px 10px;border-radius:8px;border:1px solid var(--accent);background:var(--card);color:var(--fg);min-width:220px}
+mark{background:#ffe27a;color:#1f1e1b;border-radius:3px;padding:0 1px}
+.sheet td.raw{padding:4px 8px}
+table.detail{border-collapse:collapse;margin-top:8px;min-width:260px}
+table.detail td{border-bottom:1px solid var(--line);padding:5px 10px}
+table.detail td:last-child{text-align:right;font-weight:600}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.tab:disabled{opacity:.45;cursor:default}
+.sheet tr.flag td{background:#fff6d1}
+.check p{margin:6px 0}
+.check .dup{color:var(--accent)}
+.check button{margin-left:6px}
+.pctbox{font:inherit;display:flex;align-items:center;gap:6px;color:var(--muted)}
+.pctbox select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">DOIT4ME</span>
+  <span class="right">
+    <span id="fileName" class="note">No file loaded</span>
+    <button id="smaller" class="ghost" aria-label="Make text smaller">A−</button>
+    <button id="bigger" class="ghost" aria-label="Make text bigger">A+</button>
+    <button id="clearBtn" class="ghost">Clear</button>
+  </span>
+</header>
+
+<main>
+  <div class="toolbar" id="toolbar" hidden>
+    <div class="tabs">
+      <button class="tab" data-view="raw">Uploaded sheet</button>
+      <button class="tab" data-view="work">Working table</button>
+      <button class="tab" data-view="result">Result</button>
+      <button class="tab" data-view="position">Positions</button>
+    </div>
+    <label class="pctbox">Final % <select id="pctSel" aria-label="Final percentage">
+      <option value="10">10%</option><option value="20">20%</option><option value="30">30%</option>
+      <option value="40">40%</option><option value="50">50%</option><option value="60">60%</option>
+      <option value="70">70%</option><option value="80">80%</option><option value="90">90%</option>
+      <option value="100">100%</option>
+    </select></label>
+    <div class="quick">
+      <button class="tab" id="qAdd">Add all work</button>
+      <button class="tab" id="qExport">Export Excel</button>
+      <button class="tab" id="qDownload">Download view</button>
+      <button class="tab" id="qScan">Scan photo</button>
+      <button class="tab" id="qUndo" disabled>Undo</button>
+    </div>
+    <input id="sheetSearch" type="search" placeholder="Search anything: names, scores, words, numbers" aria-label="Search anything">
+    <input id="docSearch" type="search" placeholder="Search inside this document" aria-label="Search inside this document" hidden>
+  </div>
+  <section id="home">
+    <h1>What would you like to do with the scores?</h1>
+    <div class="chips">
+      <button class="chip" data-q="find students with 70">Find students with 70</button>
+      <button class="chip" data-q="add all the scores and give 30%">Add all scores and give 30%</button>
+      <button class="chip" data-q="approve all">Approve all valid rows</button>
+      <button class="chip" data-q="sort highest to lowest">Sort highest to lowest</button>
+      <button class="chip" data-q="export excel">Export to Excel</button>
+      <button class="chip" id="chipScan">Scan a photo</button>
+      <button class="chip" data-q="how do I use this">How do I use this?</button>
+    </div>
+    <p class="note" style="text-align:center;margin-top:18px">Use + to upload a file or paste a table.</p>
+  </section>
+  <section id="out"></section>
+</main>
+
+<footer>
+  <div class="composer">
+    <button class="round" id="plusBtn" aria-label="Add a file or paste text">+</button>
+    <div class="menu" id="menu" hidden>
+      <button data-act="upload">Upload file (Excel, CSV, Word, PDF or photo)</button>
+      <button data-act="paste">Paste table text</button>
+    </div>
+    <textarea id="input" rows="1" aria-label="Search or instruction" placeholder="Search a name or score, or tell me what to do"></textarea>
+    <button class="round send" id="send" aria-label="Send">➤</button>
+  </div>
+</footer>
+
+<input type="file" id="fileIn" accept=".xlsx,.xls,.csv,.docx,.pptx,.pdf,image/*" hidden>
+<input type="file" id="scanIn" accept="image/*" capture="environment" hidden>
+
+<dialog id="pasteDlg">
+  <h3>Paste table text</h3>
+  <p class="note">One student per line. Separate columns with tabs or two or more spaces. A heading line is fine.</p>
+  <textarea id="pasteArea" placeholder="Name    Mark&#10;Kwache   80"></textarea>
+  <div class="dlg-actions">
+    <button class="btn" id="pasteUse">Use this text</button>
+    <button class="btn ghost" id="pasteClose">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="photoDlg">
+  <h3>Check the photo before reading</h3>
+  <canvas id="photoCv"></canvas>
+  <div class="sliders">
+    <label>Contrast <input type="range" id="pc" min="50" max="200" value="120"></label>
+    <label>Crop left <input type="range" id="pl" min="0" max="40" value="0"></label>
+    <label>Crop top <input type="range" id="pt" min="0" max="40" value="0"></label>
+    <label>Crop right <input type="range" id="pr" min="0" max="40" value="0"></label>
+    <label>Crop bottom <input type="range" id="pb" min="0" max="40" value="0"></label>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn ghost" id="rotPhoto">Rotate 90°</button>
+    <button class="btn" id="readPhoto">Read photo</button>
+    <button class="btn ghost" id="cancelPhoto">Cancel</button>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { students: [], labels: [], raw: [], view: 'work', pct: 30, result: null, sort: null, query: '', reply: '', lastUser: '', detail: null };
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ---------- Helpers ---------- */
+const isNum = s => /^\d+(\.\d+)?$/.test(String(s).trim()) && +s <= 100;
+const sumOf = vals => vals.reduce((a, v) => a + (v === '' ? 0 : +v), 0);
+const totalOf = s => sumOf(s.parts);
+const valid = s => s.parts.length > 0 && s.parts.every(p => p === '' || isNum(p));
+const finalOf = t => Number((t * state.pct / 100).toFixed(2));
+const approvedCount = () => state.students.filter(s => s.approved && valid(s)).length;
+const letter = i => String.fromCharCode(65 + i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const matches = (s, q) => {
+  if (!q) return true;
+  if (/^\d+(\.\d+)?$/.test(q) && (totalOf(s) === +q || s.parts.some(p => p !== '' && +p === +q) || s.name.includes(q))) return true;
+  const hay = [s.name, ...s.parts, String(totalOf(s)), String(finalOf(totalOf(s)))].join(' ').toLowerCase();
+  return hay.includes(q.toLowerCase());
+};
+const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
+
+/* ---------- Turning rows into students ---------- */
+function textToRows(text) {
+  return String(text).split(/\r?\n/).filter(l => l.trim()).map(l => l.trim().split(/\t|\s{2,}/));
+}
+function wordsToRows(words) {
+  const ws = words.filter(w => w.text && w.text.trim()).sort((a, b) => a.y0 - b.y0);
+  if (!ws.length) return [];
+  const hs = ws.map(w => w.y1 - w.y0).sort((a, b) => a - b), h = hs[hs.length >> 1] || 10;
+  const lines = [];
+  for (const w of ws) {
+    const cy = (w.y0 + w.y1) / 2, last = lines[lines.length - 1];
+    if (last && Math.abs(cy - last.cy) < h * 0.6) { last.words.push(w); last.cy = (last.cy * (last.words.length - 1) + cy) / last.words.length; }
+    else lines.push({ cy, words: [w] });
+  }
+  return lines.map(l => {
+    const cells = [];
+    for (const w of l.words.sort((a, b) => a.x0 - b.x0)) {
+      const c = cells[cells.length - 1];
+      if (c && w.x0 - c.x1 < h * 1.2) { c.t += ' ' + w.text.trim(); c.x1 = w.x1; }
+      else cells.push({ t: w.text.trim(), x1: w.x1 });
+    }
+    return cells.map(c => c.t);
+  });
+}
+// Handles two layouts: one column per work, or one "Numbers Got" cell per student holding "20, 19, 20"
+function rowsToStudents(rows, approved) {
+  const hi = rows.findIndex(r => r.filter(c => c && !isNum(c)).length >= 2);
+  const hasHeader = hi >= 0, H = hasHeader ? rows[hi] : [];
+  const data = rows.slice(hasHeader ? hi + 1 : 0).filter(r => r.some(c => c));
+  const width = Math.max(0, ...rows.map(r => r.length));
+  let nameCol = H.findIndex(h => /name/i.test(h));
+  if (nameCol < 0) { nameCol = [...Array(width).keys()].find(j => data.some(r => r[j] && !isNum(r[j]))); if (nameCol === undefined) nameCol = 0; }
+  const listCol = H.findIndex((h, j) => j !== nameCol && /numbers?|scores?|got|marks?/i.test(h) && data.some(r => (r[j] || '').includes(',')));
+  let labels = [], split;
+  if (listCol >= 0) {
+    const n = Math.max(...data.map(r => (r[listCol] || '').split(',').filter(x => x.trim()).length));
+    labels = Array.from({ length: n }, (_, k) => 'Work ' + (k + 1));
+    split = r => { const v = (r[listCol] || '').split(',').map(x => x.trim()); return Array.from({ length: n }, (_, k) => (v[k] || '').replace(/\s/g, '')); };
+  } else {
+    const cols = [];
+    for (let j = nameCol + 1; j < width; j++) {
+      const h = H[j] || '';
+      if (/total|final|average|grade|highest|lowest|calc|%|note|remark|comment|status|rank|position|count/i.test(h)) continue;
+      if (data.some(r => isNum(r[j]))) { cols.push(j); labels.push(h || 'Score ' + cols.length); }
+    }
+    split = r => cols.map(j => (r[j] || '').replace(/\s/g, ''));
+  }
+  const students = [];
+  for (const r of data) {
+    const name = r[nameCol] || '';
+    if (!name || isNum(name) || /total|highest|lowest|average|^name$|student name/i.test(name)) continue;
+    students.push({ name, parts: split(r), approved: !!approved });
+  }
+  return { labels, students };
+}
+function importRows(rows, approved, label) {
+  state.raw = rows.map(r => (Array.isArray(r) ? r : []).map(c => (c == null ? '' : String(c).trim())));
+  const d = rowsToStudents(state.raw, approved);
+  if (!d.students.length) { state.reply = 'No student rows were found. Check the file or the pasted text.'; return render(); }
+  Object.assign(state, { students: d.students, labels: d.labels, result: null, detail: null, query: '', lastUser: '', view: 'work' });
+  const fixed = applyDictionary(); state.check = null; state.scan = null;
+  $('sheetSearch').value = '';
+  $('fileName').textContent = label;
+  state.reply = approved
+    ? `Loaded ${d.students.length} students. Say which work to add, for example "add class 1 and class 3", or "add all the work".`
+    : `Read ${d.students.length} rows from ${label}. Check them in the table, then say "approve all".`;
+  if (fixed) state.reply += ` ${fixed} name(s) corrected from your dictionary.`;
+  save(); render();
+}
+
+/* ---------- Reading files in the browser ---------- */
+async function pdfRows(buf) {
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  let rows = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    if (tc.items.some(i => i.str.trim())) {
+      const words = tc.items.filter(i => i.str.trim()).map(i => {
+        const x0 = i.transform[4], y0 = -i.transform[5];
+        return { text: i.str, x0, x1: x0 + i.width, y0, y1: y0 + (i.height || 10) };
+      });
+      rows = rows.concat(wordsToRows(words));
+    } else {
+      const vp = page.getViewport({ scale: 2 });
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      rows = rows.concat(await ocrCanvas(c));
+    }
+  }
+  return rows;
+}
+async function ocrCanvas(c) {
+  const worker = await Tesseract.createWorker('eng');
+  try {
+    const { data } = await worker.recognize(c, {}, { blocks: true });
+    const words = data.words || (data.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines.flatMap(l => l.words)));
+    return wordsToRows(words.map(w => ({ text: w.text, x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1 })));
+  } finally { await worker.terminate(); }
+}
+async function docxRows(buf) {
+  const xml = await (await JSZip.loadAsync(buf)).file('word/document.xml').async('string');
+  return [...xml.matchAll(/<w:p[ >][\s\S]*?<\/w:p>/g)]
+    .map(m => m[0].replace(/<w:tab\/>/g, '\t').replace(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g, '$1').replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
+    .filter(s => s.trim()).map(s => s.split(/\t|\s{2,}/));
+}
+$('fileIn').onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const name = f.name.toLowerCase();
+  try {
+    if (f.type.startsWith('image/')) return openPhoto(f);
+    state.reply = `Reading ${f.name}...`; render();
+    const buf = await f.arrayBuffer();
+    if (/\.(xlsx|xls|csv)$/.test(name)) {
+      const wb = XLSX.read(buf, { type: 'array' });
+      importRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }), true, f.name);
+    } else if (name.endsWith('.docx')) importRows(await docxRows(buf), false, f.name);
+    else if (name.endsWith('.pptx')) { const rows = await pptxRows(buf); importRows(rows, false, f.name); }
+    else if (name.endsWith('.pdf')) { const rows = await pdfRows(buf); importRows(rows, false, f.name); scanResult(rows, f.name); }
+    else { state.reply = 'This file type is not supported. Try Excel, CSV, Word, PDF or a photo.'; render(); }
+  } catch (err) { state.reply = 'Could not read that file: ' + err.message; render(); }
+};
+
+async function pptxRows(buf) {
+  const zip = await JSZip.loadAsync(buf);
+  const names = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .sort((a, b) => parseInt(a.match(/\d+/)[0]) - parseInt(b.match(/\d+/)[0]));
+  const rows = [];
+  for (const n of names) {
+    rows.push(['Slide ' + n.match(/\d+/)[0]]);
+    const xml = await zip.file(n).async('string');
+    for (const para of xml.matchAll(/<a:p[ >][\s\S]*?<\/a:p>/g)) {
+      const t = [...para[0].matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map(m => m[1]).join('')
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+      if (t.trim()) rows.push(t.split(/\t|\s{2,}/));
+    }
+  }
+  return rows;
+}
+
+/* ---------- Saving ---------- */
+function save() {
+  try { localStorage.setItem('doit4me', JSON.stringify({ students: state.students, labels: state.labels, pct: state.pct })); } catch (e) {}
+}
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem('doit4me') || 'null');
+    if (s && Array.isArray(s.students)) Object.assign(state, { students: s.students, labels: s.labels || [], pct: s.pct || 30 });
+  } catch (e) {}
+}
+
+/* ---------- Choosing works: "add class 1 and class 3", "add all the work" ---------- */
+function pickColumns(t) {
+  const all = state.labels.map((_, j) => j);
+  const nums = [...t.matchAll(/(?:class\s*work|classwork|class|assessment|quiz|homework|work|test|task)\s*(\d+)/g)].map(m => +m[1]);
+  if (!nums.length) return { idx: all, missing: [] };
+  const idx = [], missing = [];
+  for (const n of nums) {
+    const j = state.labels.findIndex(l => ((l.match(/\d+/) || [])[0] || '') == n);
+    if (j >= 0) { if (!idx.includes(j)) idx.push(j); } else missing.push(n);
+  }
+  return { idx: idx.sort((a, b) => a - b), missing };
+}
+
+/* ---------- Commands and search ---------- */
+async function handle(text) {
+  const raw = text.trim();
+  if (!raw) return;
+  state.lastUser = raw;
+  if (!state.students.length) { state.reply = 'Upload a file or paste text first, using the + button.'; state.query = ''; return render(); }
+  const before = snap();
+  const t0 = raw.toLowerCase();
+  if (/^(add to )?dictionary\b/.test(t0)) { state.reply = dictCommand(raw); render(); return; }
+  if (/\b(check|problems?|errors?|duplicates?)\b/.test(t0) && !/\badd\b/.test(t0)) {
+    if (/remove duplicates?|delete duplicates?/.test(t0)) return removeDuplicates();
+    state.check = checkData();
+    state.reply = `Checked ${state.students.length} students and found ${state.check.length} item(s).`;
+    render(); return;
+  }
+  const t = raw.toLowerCase(), msgs = [];
+  let cmd = false;
+  const pm = t.match(/(\d+(?:\.\d+)?)\s*%/) || t.match(/percent\w*\D*(\d+(?:\.\d+)?)/);
+  if (pm) { state.pct = +pm[1]; cmd = true; msgs.push(`Final mark set to ${state.pct}% of the total.`); }
+  if (/approve all/.test(t)) { state.students.forEach(s => { if (valid(s)) s.approved = true; }); cmd = true; msgs.push('Approved every valid row.'); }
+  if (/sort|order|rank|arrange/.test(t)) {
+    if (/alpha|a to z|a-z/.test(t)) { state.sort = 'alpha'; state.students.sort((a, b) => a.name.localeCompare(b.name)); }
+    else if (/low to high|lowest to highest|ascend|smallest/.test(t)) { state.sort = 'asc'; state.students.sort((a, b) => totalOf(a) - totalOf(b)); }
+    else { state.sort = 'desc'; state.students.sort((a, b) => totalOf(b) - totalOf(a)); }
+    cmd = true; msgs.push('Sorted.');
+  }
+  if (/\b(add|total|sum|calculate|combine)\b/.test(t)) {
+    const want = pickColumns(t);
+    cmd = true;
+    if (want.missing.length) msgs.push(`No work called class ${want.missing.join(' or class ')} was found.`);
+    if (want.idx.length) {
+      state.result = { idx: want.idx }; state.view = 'result'; state.detail = null;
+      msgs.push(`Result sheet made from ${want.idx.map(j => state.labels[j]).join(' + ')}. Final = Total × ${state.pct} ÷ 100.`);
+    }
+  }
+  const topM = t.match(/\b(?:top|first)\s+(\d+)\b/);
+  if (topM) { state.topN = +topM[1]; cmd = true; msgs.push(`Showing the top ${state.topN} students by total.`); }
+  if (/\b(positions?|rank list|ranking|ranked)\b/.test(t)) { state.view = 'position'; state.detail = null; cmd = true; msgs.push('Position list by final percentage, highest first.'); }
+  if (/clear|show all/.test(t)) { state.query = ''; state.topN = null; $('sheetSearch').value = ''; cmd = true; msgs.push('Showing all students.'); }
+  if (/excel|xlsx/.test(t)) { cmd = true; msgs.push(await exportAs('xlsx')); }
+  if (/word|docx/.test(t)) { cmd = true; msgs.push(await exportAs('docx')); }
+  if (/powerpoint|pptx|slides/.test(t)) { cmd = true; msgs.push(await exportAs('pptx')); }
+  if (/how do i|how to|help/.test(t)) {
+    cmd = true;
+    msgs.push('Use the tabs to see the uploaded sheet, the working table or the result. Search a name in the box. Say what to add, such as "add class 1 and class 3" or "add all the work", then "sort highest to lowest" or "approve all".');
+  }
+  if (!cmd) {
+    state.query = raw.replace(/\b(find|show|search|students?|with|who|scored|scores?|got|get|names?|for|of|the|me|all|a|an)\b/gi, '').replace(/\s+/g, ' ').trim();
+    $('sheetSearch').value = state.query;
+    const n = state.students.filter(s => matches(s, state.query)).length;
+    msgs.push(n ? `${n} student(s) match "${state.query}".` : `No student matches "${state.query}".`);
+  }
+  state.reply = msgs.join(' ');
+  if (snap() !== before) pushUndo(before);
+  save(); render();
+}
+
+/* ---------- Results ---------- */
+function resultRows() {
+  const idx = state.result ? state.result.idx : [];
+  const all = state.students.map((s, i) => {
+    const vals = idx.map(j => (s.parts[j] === undefined ? '' : s.parts[j]));
+    const total = sumOf(vals);
+    return { i, s, vals, total, final: finalOf(total) };
+  });
+  const ranked = all.slice().sort((a, b) => b.total - a.total);
+  all.forEach(x => { x.rank = 1 + ranked.filter(y => y.total > x.total).length; });
+  const cmp = state.sort === 'asc' ? (a, b) => a.total - b.total
+    : state.sort === 'alpha' ? (a, b) => a.s.name.localeCompare(b.s.name)
+    : (a, b) => b.total - a.total;
+  return all.sort(cmp);
+}
+function exportResultXlsx() {
+  const idx = state.result.idx, n = idx.length, C = i => XLSX.utils.encode_col(i);
+  const rows = resultRows().filter(x => x.s.approved && valid(x.s));
+  const tot = n + 1, fin = n + 2, rk = n + 3, last = rows.length + 1;
+  const aoa = [['Student Name', ...idx.map(j => state.labels[j]), 'Total', `Final ${state.pct}%`, 'Rank']];
+  rows.forEach(x => aoa.push([x.s.name, ...x.vals.map(v => (v === '' ? 0 : Number(v))), null, null, null]));
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  rows.forEach((x, k) => {
+    const r = k + 2;
+    ws[C(tot) + r] = { t: 'n', f: `SUM(${C(1)}${r}:${C(n)}${r})` };
+    ws[C(fin) + r] = { t: 'n', f: `${C(tot)}${r}*${state.pct}/100` };
+    ws[C(rk) + r] = { t: 'n', f: `RANK(${C(tot)}${r},${C(tot)}$2:${C(tot)}$${last})` };
+  });
+  ws['!ref'] = `A1:${C(rk)}${last}`;
+  ws['!cols'] = [{ wch: 30 }, ...idx.map(() => ({ wch: 14 })), { wch: 12 }, { wch: 14 }, { wch: 8 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Result');
+  XLSX.writeFile(wb, 'doit4me_result.xlsx');
+}
+
+/* ---------- Exports ---------- */
+function exportXlsx(list) {
+  const n = state.labels.length, C = i => XLSX.utils.encode_col(i), tot = n + 1, fin = n + 2;
+  const aoa = [['Student Name', ...state.labels, 'Total Score', `Final ${state.pct}%`]];
+  list.forEach(s => aoa.push([s.name, ...s.parts.map(p => (p === '' ? 0 : Number(p))), null, null]));
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  list.forEach((s, k) => {
+    const row = k + 2;
+    ws[C(tot) + row] = { t: 'n', f: `SUM(${C(1)}${row}:${C(n)}${row})` };
+    ws[C(fin) + row] = { t: 'n', f: `${C(tot)}${row}*${state.pct}/100` };
+  });
+  ws['!ref'] = `A1:${C(fin)}${list.length + 1}`;
+  ws['!cols'] = [{ wch: 30 }, ...state.labels.map(() => ({ wch: 14 })), { wch: 12 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Scores');
+  XLSX.writeFile(wb, 'doit4me_scores.xlsx');
+}
+async function exportDocx(list) {
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cell = t => `<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:r><w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p></w:tc>`;
+  const row = a => `<w:tr>${a.map(cell).join('')}</w:tr>`;
+  const rows = [row(['Student Name', 'Total Score', `Final ${state.pct}%`]),
+    ...list.map(s => row([s.name, String(totalOf(s)), String(finalOf(totalOf(s)))]))].join('');
+  const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="888888"/>`).join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t>Student Scores</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${edges}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid>${rows}</w:tbl><w:p/><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml', xml);
+  download(await zip.generateAsync({ type: 'blob' }), 'doit4me_scores.docx');
+}
+async function exportPptx(list) {
+  const p = new PptxGenJS();
+  p.layout = 'LAYOUT_WIDE';
+  const s0 = p.addSlide();
+  s0.addText('Student Scores', { x: 0.6, y: 0.5, w: 12, h: 0.9, fontSize: 34, bold: true });
+  s0.addText(`${list.length} students, final mark at ${state.pct}% of total`, { x: 0.6, y: 1.5, w: 12, h: 0.5, fontSize: 18 });
+  for (let i = 0; i < list.length; i += 12) {
+    const sl = p.addSlide();
+    sl.addText(`Scores (${Math.floor(i / 12) + 1})`, { x: 0.6, y: 0.4, w: 12, h: 0.8, fontSize: 28, bold: true });
+    const hdr = ['Student Name', 'Total Score', `Final ${state.pct}%`].map(t => ({ text: t, options: { bold: true } }));
+    sl.addTable([hdr, ...list.slice(i, i + 12).map(s => [s.name, String(totalOf(s)), String(finalOf(totalOf(s)))])],
+      { x: 0.6, y: 1.4, w: 12, colW: [6, 3, 3], fontSize: 14, border: { type: 'solid', color: 'BBBBBB', pt: 1 } });
+  }
+  await p.writeFile({ fileName: 'doit4me_scores.pptx' });
+}
+async function exportAs(kind) {
+  const approved = state.students.filter(s => s.approved && valid(s));
+  if (!approved.length) return 'Nothing is approved yet. Say "approve all" first.';
+  const names = { xlsx: 'Excel', docx: 'Word', pptx: 'PowerPoint' };
+  try {
+    if (kind === 'xlsx') { if (state.result) exportResultXlsx(); else exportXlsx(approved); }
+    else if (kind === 'docx') await exportDocx(approved);
+    else await exportPptx(approved);
+    return `Downloaded ${state.result && kind === 'xlsx' ? 'the result sheet' : approved.length + ' approved students'} as ${names[kind]}.`;
+  } catch (e) { return 'Export failed: ' + e.message; }
+}
+
+/* ---------- Sheet views ---------- */
+function render() {
+  const has = state.students.length > 0 || state.raw.length > 0;
+  $('toolbar').hidden = !has;
+  $('docSearch').hidden = true;
+  $('qUndo').disabled = !undoStack.length;
+  const sel = $('pctSel');
+  if (!sel.querySelector(`option[value="${state.pct}"]`)) { const o = document.createElement('option'); o.value = state.pct; o.textContent = state.pct + '%'; sel.appendChild(o); }
+  sel.value = String(state.pct);
+  $('home').hidden = state.students.length > 0;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.view === state.view));
+  let h = '';
+  if (state.lastUser) h += `<div class="bubble me">${esc(state.lastUser)}</div>`;
+  if (state.reply) h += `<div class="bubble">${esc(state.reply)}</div>`;
+  if (state.check) h += checkHtml();
+  if (state.scan) h += scanHtml();
+  if (state.view === 'raw') h += rawHtml();
+  else if (state.view === 'position') h += positionHtml();
+  else if (state.view === 'result') h += state.result ? resultHtml() : '<p class="note">No result sheet yet. Say, for example, "add class 1 and class 3" or "add all the work".</p>';
+  else if (state.students.length) h += sheetHtml();
+  if (state.view !== 'raw' && state.detail != null && state.students[state.detail]) h += detailHtml();
+  $('out').innerHTML = h;
+}
+function hl(text) {
+  const q = state.docQuery || '';
+  if (!q) return esc(text);
+  const parts = String(text).split(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'));
+  return parts.map((x, k) => (k % 2 ? `<mark>${esc(x)}</mark>` : esc(x))).join('');
+}
+function docMatchCount() {
+  const q = (state.docQuery || '').toLowerCase();
+  if (!q) return 0;
+  return state.raw.reduce((n, r) => n + r.reduce((m, c) => m + (String(c).toLowerCase().split(q).length - 1), 0), 0);
+}
+function rawHtml() {
+  const rows = state.raw.slice(0, 1000);
+  if (!rows.length) return '<p class="note">No uploaded sheet yet.</p>';
+  const width = Math.max(1, ...rows.map(r => r.length));
+  const n = docMatchCount();
+  const info = state.docQuery ? (n ? `${n} match(es) for "${esc(state.docQuery)}" in this document.` : `No match for "${esc(state.docQuery)}" in this document.`) : 'The document as it was uploaded. Use the search box above to find words, names or numbers.';
+  let h = `<p class="status">${info}</p><div class="sheet-wrap"><table class="sheet"><thead><tr><th class="corner"></th>`;
+  for (let k = 0; k < width; k++) h += `<th>${letter(k)}</th>`;
+  h += '</tr></thead><tbody>';
+  rows.forEach((r, i) => {
+    h += `<tr><th class="rownum">${i + 1}</th>`;
+    for (let k = 0; k < width; k++) h += `<td class="raw">${hl(r[k] || '')}</td>`;
+    h += '</tr>';
+  });
+  return h + '</tbody></table></div>';
+}
+function sheetHtml() {
+  const n = state.labels.length, ap = n + 3;
+  const list = state.students.map((s, i) => ({ s, i })).filter(x => matches(x.s, state.query) && inTop(x.i));
+  let h = `<p class="status" id="summary">${approvedCount()} of ${state.students.length} approved</p>`;
+  h += '<div class="sheet-wrap"><table class="sheet"><thead><tr><th class="corner"></th>';
+  for (let k = 0; k <= ap; k++) h += `<th>${letter(k)}</th>`;
+  h += '</tr></thead><tbody>';
+  h += '<tr class="head-row"><th class="rownum">1</th><td>Student Name</td>' + state.labels.map(l => `<td>${esc(l)}</td>`).join('') +
+    `<td>Total</td><td>Final ${state.pct}%</td><td>Approved</td></tr>`;
+  for (const { s, i } of list) {
+    const ok = valid(s);
+    h += `<tr class="${ok ? '' : 'bad'}${(state.check || []).some(x => x.rows.includes(i)) ? ' flag' : ''}"><th class="rownum clickable" data-d="${i}">${i + 2}</th>` +
+      `<td><input class="c" data-i="${i}" data-j="name" value="${esc(s.name)}"></td>` +
+      s.parts.map((p, j) => `<td><input class="c num" data-i="${i}" data-j="${j}" value="${esc(p)}"></td>`).join('') +
+      `<td class="calc tot">${ok ? totalOf(s) : ''}</td><td class="calc fin">${ok ? finalOf(totalOf(s)) : ''}</td>` +
+      `<td class="center"><input type="checkbox" class="ap" data-i="${i}"${s.approved ? ' checked' : ''}${ok ? '' : ' disabled'}></td></tr>`;
+  }
+  return h + '</tbody></table></div>';
+}
+function resultHtml() {
+  const idx = state.result.idx, cols = idx.map(j => state.labels[j]);
+  const rows = resultRows().filter(x => matches(x.s, state.query) && inTop(x.i));
+  let h = `<p class="status">Result: ${esc(cols.join(' + ') || 'nothing selected')}. Final = Total × ${state.pct} ÷ 100. Tap a row number to see the full details.</p>`;
+  h += '<div class="sheet-wrap"><table class="sheet"><thead><tr><th class="corner"></th>';
+  for (let k = 0; k <= idx.length + 3; k++) h += `<th>${letter(k)}</th>`;
+  h += '</tr></thead><tbody><tr class="head-row"><th class="rownum">1</th><td>Student Name</td>' +
+    cols.map(c => `<td>${esc(c)}</td>`).join('') + `<td>Total</td><td>Final ${state.pct}%</td><td>Rank</td></tr>`;
+  rows.forEach((x, k) => {
+    h += `<tr><th class="rownum clickable" data-d="${x.i}">${k + 2}</th><td>${esc(x.s.name)}</td>` +
+      x.vals.map(v => `<td class="calc">${esc(v || '–')}</td>`).join('') +
+      `<td class="calc">${x.total}</td><td class="calc">${x.final}</td><td class="calc">${x.rank}</td></tr>`;
+  });
+  return h + '</tbody></table></div>';
+}
+function detailHtml() {
+  const s = state.students[state.detail];
+  const tot = totalOf(s), vals = s.parts.filter(p => p !== '').map(Number);
+  const rank = 1 + state.students.filter(o => totalOf(o) > tot).length;
+  const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '–';
+  const high = vals.length ? Math.max(...vals) : '–';
+  return `<div class="bubble"><h3>${esc(s.name)}</h3>` +
+    `<p class="note">Rank ${rank} of ${state.students.length} · Total ${tot} · Average ${avg} · Highest ${high} · Final ${finalOf(tot)} (${state.pct}%)</p>` +
+    '<table class="detail">' + state.labels.map((l, j) => `<tr><td>${esc(l)}</td><td>${esc(s.parts[j] || '–')}</td></tr>`).join('') +
+    '</table></div>';
+}
+function refresh(tr, s) {
+  const ok = valid(s);
+  if (!ok) s.approved = false;
+  tr.className = ok ? '' : 'bad';
+  tr.querySelector('.tot').textContent = ok ? totalOf(s) : '';
+  tr.querySelector('.fin').textContent = ok ? finalOf(totalOf(s)) : '';
+  const cb = tr.querySelector('.ap');
+  cb.disabled = !ok; cb.checked = s.approved;
+  $('summary').textContent = `${approvedCount()} of ${state.students.length} approved`;
+  save();
+}
+$('out').addEventListener('input', e => {
+  const t = e.target;
+  if (!t.classList.contains('c')) return;
+  const s = state.students[+t.dataset.i];
+  if (!s) return;
+  if (t.dataset.j === 'name') s.name = t.value.trim(); else s.parts[+t.dataset.j] = t.value.trim();
+  refresh(t.closest('tr'), s);
+});
+$('out').addEventListener('change', e => {
+  const t = e.target;
+  if (!t.classList.contains('ap')) return;
+  const s = state.students[+t.dataset.i];
+  s.approved = t.checked && valid(s);
+  refresh(t.closest('tr'), s);
+});
+$('out').addEventListener('click', e => {
+  const th = e.target.closest('.rownum[data-d]');
+  if (!th) return;
+  const d = +th.dataset.d;
+  state.detail = state.detail === d ? null : d;
+  render();
+});
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.view = b.dataset.view; state.detail = null; render(); });
+$('sheetSearch').addEventListener('input', e => { state.query = e.target.value.trim(); state.docQuery = state.query; render(); });
+$('docSearch').addEventListener('input', e => { state.docQuery = e.target.value.trim(); render(); });
+
+/* ---------- Composer, menu, chips ---------- */
+const input = $('input');
+const send = () => { const t = input.value; input.value = ''; input.style.height = 'auto'; handle(t); };
+$('send').onclick = send;
+input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+input.oninput = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; };
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => handle(b.dataset.q));
+$('plusBtn').onclick = () => { $('menu').hidden = !$('menu').hidden; };
+document.querySelectorAll('#menu button').forEach(b => b.onclick = () => {
+  $('menu').hidden = true;
+  if (b.dataset.act === 'upload') $('fileIn').click(); else $('pasteDlg').showModal();
+});
+$('pasteClose').onclick = () => $('pasteDlg').close();
+$('pasteUse').onclick = () => { $('pasteDlg').close(); importRows(textToRows($('pasteArea').value), false, 'pasted text'); };
+
+/* ---------- Photo preview and OCR ---------- */
+let photoFile = null, photoImg = null, photoRot = 0;
+async function openPhoto(f) {
+  if (!window.Tesseract) { state.reply = 'The OCR library did not load. Check your internet connection and reload the page.'; return render(); }
+  photoFile = f; photoRot = 0;
+  const url = URL.createObjectURL(f);
+  photoImg = new Image();
+  photoImg.src = url;
+  try { await photoImg.decode(); } catch (e) { URL.revokeObjectURL(url); state.reply = 'That photo could not be opened.'; return render(); }
+  URL.revokeObjectURL(url);
+  ['pl', 'pt', 'pr', 'pb'].forEach(id => $(id).value = 0);
+  $('pc').value = 120;
+  drawPhoto();
+  $('photoDlg').showModal();
+}
+function photoCanvas() {
+  const im = photoImg, swap = photoRot % 180 !== 0;
+  const c = document.createElement('canvas');
+  c.width = swap ? im.naturalHeight : im.naturalWidth;
+  c.height = swap ? im.naturalWidth : im.naturalHeight;
+  const g = c.getContext('2d');
+  g.translate(c.width / 2, c.height / 2);
+  g.rotate(photoRot * Math.PI / 180);
+  g.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight / 2);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), k = +$('pc').value / 100;
+  for (let i = 0; i < d.data.length; i += 4) {
+    const y = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
+    const v = Math.max(0, Math.min(255, (y - 128) * k + 128));
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
+  }
+  g.putImageData(d, 0, 0);
+  const l = +$('pl').value, t = +$('pt').value, r = +$('pr').value, b = +$('pb').value;
+  const x0 = Math.round(c.width * l / 100), y0 = Math.round(c.height * t / 100);
+  const w = Math.max(1, Math.round(c.width * (100 - l - r) / 100)), h = Math.max(1, Math.round(c.height * (100 - t - b) / 100));
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  out.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
+  return out;
+}
+function drawPhoto() {
+  const pv = photoCanvas(), cv = $('photoCv'), s = Math.min(1, 560 / pv.width);
+  cv.width = Math.round(pv.width * s); cv.height = Math.round(pv.height * s);
+  cv.getContext('2d').drawImage(pv, 0, 0, cv.width, cv.height);
+}
+async function readPhoto() {
+  $('photoDlg').close();
+  state.reply = 'Reading the photo with OCR. The first time, this downloads the English language data, so it can take a minute...';
+  render();
+  try { const rows = await ocrCanvas(photoCanvas()); importRows(rows, false, photoFile.name); scanResult(rows, photoFile.name); }
+  catch (err) { state.reply = 'OCR could not run (' + err.message + '). Paste the table text instead.'; render(); }
+}
+['pc', 'pl', 'pt', 'pr', 'pb'].forEach(id => $(id).oninput = drawPhoto);
+$('rotPhoto').onclick = () => { photoRot = (photoRot + 90) % 360; drawPhoto(); };
+$('readPhoto').onclick = readPhoto;
+$('cancelPhoto').onclick = () => $('photoDlg').close();
+
+/* ---------- Data check and dictionary ---------- */
+const normName = x => String(x).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function lev(a, b) {
+  const m = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    let prev = m[0]; m[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = m[j];
+      m[j] = Math.min(m[j] + 1, m[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return m[b.length];
+}
+function groupNames() {
+  const g = new Map();
+  state.students.forEach((s, i) => g.set(normName(s.name), [...(g.get(normName(s.name)) || []), i]));
+  return g;
+}
+function checkData() {
+  const issues = [], groups = groupNames(), keys = [...groups.keys()];
+  for (const g of groups.values()) if (g.length > 1) issues.push({ kind: 'dup', rows: g, msg: `"${state.students[g[0]].name}" appears ${g.length} times` });
+  for (let a = 0; a < keys.length; a++) for (let b = a + 1; b < keys.length; b++) {
+    if (keys[a].length >= 5 && lev(keys[a], keys[b]) <= 2) {
+      const A = groups.get(keys[a]), B = groups.get(keys[b]);
+      const keep = A.length >= B.length ? A : B, change = keep === A ? B : A;
+      const to = state.students[keep[0]].name;
+      issues.push({ kind: 'typo', rows: [...A, ...B], msg: `"${state.students[change[0]].name}" may be a spelling of "${to}"`, fix: { idx: change, to } });
+    }
+  }
+  const dict = getDict();
+  state.students.forEach((s, i) => {
+    if (s.parts.length && s.parts.every(p => p === '')) issues.push({ kind: 'empty', rows: [i], msg: `${s.name} has no scores` });
+    s.parts.forEach((p, j) => {
+      if (p === '') return;
+      if (!/^\d+(\.\d+)?$/.test(p)) issues.push({ kind: 'bad', rows: [i], msg: `${s.name}: "${p}" in ${state.labels[j]} is not a valid mark` });
+      else if (+p > 100) issues.push({ kind: 'bad', rows: [i], msg: `${s.name}: ${p} in ${state.labels[j]} is above 100` });
+    });
+    const to = dict[s.name.toLowerCase()];
+    if (to && to !== s.name) issues.push({ kind: 'dict', rows: [i], msg: `"${s.name}" is in your dictionary as "${to}"`, fix: { idx: [i], to } });
+  });
+  return issues;
+}
+function checkHtml() {
+  const list = state.check;
+  if (!list.length) return '<div class="bubble check"><h3>Data check</h3><p>No problems found. Names are unique and every mark is valid.</p></div>';
+  return '<div class="bubble check"><h3>Data check: ' + list.length + ' item(s)</h3>' +
+    list.map((x, k) => `<p class="${x.kind}">• ${esc(x.msg)}${x.fix ? ` <button class="ghost" data-fix="${k}">Use "${esc(x.fix.to)}"</button>` : ''}</p>`).join('') +
+    '<p><button class="ghost" id="fixDups">Remove lower-scoring duplicates</button><button class="ghost" id="closeCheck">Close</button></p></div>';
+}
+function applyFix(k) {
+  const x = state.check[k];
+  if (!x || !x.fix) return;
+  const before = snap();
+  x.fix.idx.forEach(i => { state.students[i].name = x.fix.to; });
+  pushUndo(before);
+  state.check = checkData();
+  state.reply = `Changed to "${x.fix.to}".`;
+  save(); render();
+}
+function removeDuplicates() {
+  const before = snap(), drop = new Set();
+  for (const g of groupNames().values()) {
+    if (g.length < 2) continue;
+    const keep = g.reduce((best, i) => (totalOf(state.students[i]) > totalOf(state.students[best]) ? i : best), g[0]);
+    g.forEach(i => { if (i !== keep) drop.add(i); });
+  }
+  if (!drop.size) { state.reply = 'No duplicate names to remove.'; return render(); }
+  state.students = state.students.filter((_, i) => !drop.has(i));
+  state.detail = null;
+  pushUndo(before);
+  state.check = checkData();
+  state.reply = `Removed ${drop.size} lower-scoring duplicate row(s). Undo brings them back.`;
+  save(); render();
+}
+function getDict() { try { return JSON.parse(localStorage.getItem('doit4me_dict') || '{}'); } catch (e) { return {}; } }
+function setDict(d) { try { localStorage.setItem('doit4me_dict', JSON.stringify(d)); } catch (e) {} }
+function applyDictionary() {
+  const d = getDict(); let n = 0;
+  state.students.forEach(s => { const to = d[s.name.toLowerCase()]; if (to && to !== s.name) { s.name = to; n++; } });
+  return n;
+}
+function dictCommand(raw) {
+  const m = raw.match(/(?:add to )?dictionary:?\s+(.+?)\s*(?:=|->| is )\s*(.+)$/i);
+  const d = getDict();
+  if (m) {
+    const wrong = m[1].trim(), right = m[2].trim();
+    d[wrong.toLowerCase()] = right; setDict(d);
+    const before = snap();
+    const n = applyDictionary();
+    if (n) { pushUndo(before); state.check = null; save(); }
+    return `Dictionary: "${wrong}" will be written as "${right}" from now on.${n ? ' ' + n + ' name(s) corrected now.' : ''}`;
+  }
+  const entries = Object.entries(d);
+  return entries.length ? 'Dictionary: ' + entries.map(([w, r]) => `${w} → ${r}`).join('; ') + '.' : 'Dictionary is empty. Add one with: dictionary: Boatang = Boateng';
+}
+$('out').addEventListener('click', e => {
+  const sc = e.target.closest('[data-scan]');
+  if (sc) return exportScan(sc.dataset.scan);
+  if (e.target.id === 'fixDups') return removeDuplicates();
+  if (e.target.id === 'closeCheck') { state.check = null; return render(); }
+  const b = e.target.closest('[data-fix]');
+  if (b) applyFix(+b.dataset.fix);
+});
+
+/* ---------- Scanned documents: detect the layout and convert automatically ---------- */
+function classifyScan(rows) {
+  const rs = rows.filter(r => r.some(c => c));
+  if (rs.length < 3) return 'text';
+  const counts = {};
+  rs.forEach(r => { const n = r.filter(c => c).length; counts[n] = (counts[n] || 0) + 1; });
+  const [common, freq] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return +common >= 2 && freq / rs.length >= 0.6 ? 'table' : 'text';
+}
+function scanResult(rows, label) {
+  const clean = rows.map(r => (Array.isArray(r) ? r : []).map(c => (c == null ? '' : String(c).trim()))).filter(r => r.some(c => c));
+  const kind = classifyScan(clean);
+  state.scan = { rows: clean, kind, base: 'scan_' + label.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') };
+  exportScan(kind === 'table' ? 'xlsx' : 'docx');
+  state.reply = (state.reply ? state.reply + ' ' : '') + (kind === 'table'
+    ? `This looks like a table (${clean.length} rows), so an Excel file was created automatically.`
+    : 'This looks like written text, so a Word file was created automatically.') + ' Choose another format below if you want.';
+  render();
+}
+function exportScan(fmt) {
+  const sc = state.scan;
+  if (!sc) { state.reply = 'Scan a photo or PDF first.'; return render(); }
+  const names = { xlsx: 'Excel', csv: 'CSV', docx: 'Word', pptx: 'PowerPoint' };
+  const done = () => { state.reply = `Created the ${names[fmt]} file: ${sc.base}.${fmt}`; render(); };
+  const fail = e => { state.reply = 'Could not create the file: ' + e.message; render(); };
+  if (fmt === 'xlsx') {
+    const ws = XLSX.utils.aoa_to_sheet(sc.rows.map(r => r.map(c => (/^\d+(\.\d+)?$/.test(c) ? Number(c) : c))));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Scan');
+    XLSX.writeFile(wb, sc.base + '.xlsx');
+    return done();
+  }
+  if (fmt === 'csv') {
+    const text = sc.rows.map(r => r.map(c => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
+    download(new Blob([text], { type: 'text/csv' }), sc.base + '.csv');
+    return done();
+  }
+  if (fmt === 'docx') return docxBlob(scanBody(sc)).then(b => { download(b, sc.base + '.docx'); done(); }).catch(fail);
+  return pptxScan(sc).then(done).catch(fail);
+}
+const xe = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const para = t => `<w:p><w:r><w:t xml:space="preserve">${xe(t)}</w:t></w:r></w:p>`;
+function scanBody(sc) {
+  if (sc.kind !== 'table') return sc.rows.map(r => para(r.join(' '))).join('');
+  const width = Math.max(...sc.rows.map(r => r.length));
+  const edges = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="888888"/>`).join('');
+  const grid = '<w:tblGrid>' + '<w:gridCol w:w="2000"/>'.repeat(width) + '</w:tblGrid>';
+  const rows = sc.rows.map(r => '<w:tr>' + Array.from({ length: width }, (_, j) =>
+    `<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr>${para(r[j] || '')}</w:tc>`).join('') + '</w:tr>').join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${edges}</w:tblBorders></w:tblPr>${grid}${rows}</w:tbl><w:p/>`;
+}
+async function docxBlob(body) {
+  const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml', xml);
+  return zip.generateAsync({ type: 'blob' });
+}
+async function pptxScan(sc) {
+  const p = new PptxGenJS();
+  p.layout = 'LAYOUT_WIDE';
+  if (sc.kind === 'table') {
+    const width = Math.min(8, Math.max(...sc.rows.map(r => r.length)));
+    for (let i = 0; i < sc.rows.length; i += 12) {
+      p.addSlide().addTable(sc.rows.slice(i, i + 12).map(r => Array.from({ length: width }, (_, j) => r[j] || '')),
+        { x: 0.5, y: 0.5, w: 12.3, fontSize: 14, border: { type: 'solid', color: 'BBBBBB', pt: 1 } });
+    }
+  } else {
+    for (let i = 0; i < sc.rows.length; i += 14) {
+      p.addSlide().addText(sc.rows.slice(i, i + 14).map(r => r.join(' ')).join('\n'), { x: 0.6, y: 0.5, w: 12, h: 6.5, fontSize: 18, valign: 'top' });
+    }
+  }
+  await p.writeFile({ fileName: sc.base + '.pptx' });
+}
+function scanHtml() {
+  const sc = state.scan;
+  return `<div class="bubble check"><h3>Scanned document</h3><p>Detected: ${sc.kind === 'table' ? 'a table' : 'written text'} (${sc.rows.length} rows). Save it as:</p><p>` +
+    [['xlsx', 'Excel'], ['csv', 'CSV'], ['docx', 'Word'], ['pptx', 'PowerPoint']].map(([f, n]) => `<button class="ghost" data-scan="${f}">${n}</button>`).join('') +
+    '</p></div>';
+}
+
+/* ---------- Positions by final percentage ---------- */
+function positionRows() {
+  const list = state.students.map((s, i) => ({ s, i, total: totalOf(s), final: finalOf(totalOf(s)) }))
+    .filter(x => matches(x.s, state.query) && inTop(x.i))
+    .sort((a, b) => b.final - a.final || a.s.name.localeCompare(b.s.name));
+  let pos = 0, prev = null;
+  list.forEach((x, k) => { if (x.final !== prev) { pos = k + 1; prev = x.final; } x.pos = pos; });
+  return list;
+}
+function positionHtml() {
+  const list = positionRows();
+  if (!list.length) return '<p class="note">No students to rank yet.</p>';
+  const rows = list.map(x => `<tr><td class="calc">${x.pos}</td><td>${esc(x.s.name)}</td><td class="calc">${x.total}</td><td class="calc">${x.final}</td></tr>`).join('');
+  return `<p class="status">Position list by Final ${state.pct}%. Students with the same final mark share a position.</p>` +
+    `<div class="sheet-wrap"><table class="sheet"><thead><tr><th>Position</th><th>Student</th><th>Total</th><th>Final ${state.pct}%</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function downloadPositions() {
+  const list = positionRows();
+  if (!list.length) { state.reply = 'Nothing to download in this view.'; return render(); }
+  const aoa = [['Position', 'Student Name', 'Total', `Final ${state.pct}%`], ...list.map(x => [x.pos, x.s.name, x.total, x.final])];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Positions');
+  XLSX.writeFile(wb, 'doit4me_positions.xlsx');
+  state.reply = `Downloaded ${list.length} position row(s) as doit4me_positions.xlsx.`;
+  render();
+}
+
+/* ---------- Download what the user is looking at ---------- */
+function downloadView() {
+  if (state.view === 'position') return downloadPositions();
+  const C = i => XLSX.utils.encode_col(i), wb = XLSX.utils.book_new();
+  let ws, base, count = 0;
+  if (state.view === 'raw') {
+    const q = (state.docQuery || '').toLowerCase();
+    const rows = state.raw.filter(r => !q || r.some(c => String(c).toLowerCase().includes(q)));
+    count = rows.length;
+    ws = XLSX.utils.aoa_to_sheet(rows.map(r => r.map(c => (/^\d+(\.\d+)?$/.test(c) ? Number(c) : c))));
+    base = 'doit4me_document';
+  } else if (state.view === 'result' && state.result) {
+    const idx = state.result.idx, n = idx.length, tot = n + 1, fin = n + 2, rk = n + 3;
+    const rows = resultRows().filter(x => matches(x.s, state.query) && inTop(x.i));
+    count = rows.length;
+    const last = rows.length + 1;
+    const aoa = [['Student Name', ...idx.map(j => state.labels[j]), 'Total', `Final ${state.pct}%`, 'Rank']];
+    rows.forEach(x => aoa.push([x.s.name, ...x.vals.map(v => (v === '' ? null : Number(v))), null, null, null]));
+    ws = XLSX.utils.aoa_to_sheet(aoa);
+    rows.forEach((x, k) => {
+      const r = k + 2;
+      ws[C(tot) + r] = { t: 'n', f: `SUM(${C(1)}${r}:${C(n)}${r})` };
+      ws[C(fin) + r] = { t: 'n', f: `${C(tot)}${r}*${state.pct}/100` };
+      ws[C(rk) + r] = { t: 'n', f: `RANK(${C(tot)}${r},${C(tot)}$2:${C(tot)}$${last})` };
+    });
+    ws['!ref'] = `A1:${C(rk)}${last}`;
+    base = 'doit4me_result';
+  } else {
+    const list = state.students.map((s, i) => ({ s, i })).filter(x => matches(x.s, state.query) && inTop(x.i));
+    count = list.length;
+    const n = state.labels.length, tot = n + 1, fin = n + 2, ap = n + 3, last = list.length + 1;
+    const aoa = [['Student Name', ...state.labels, 'Total', `Final ${state.pct}%`, 'Approved']];
+    list.forEach(({ s }) => aoa.push([s.name, ...s.parts.map(p => (p === '' ? null : Number(p))), null, null, s.approved && valid(s) ? 'Yes' : 'No']));
+    ws = XLSX.utils.aoa_to_sheet(aoa);
+    list.forEach((x, k) => {
+      const r = k + 2;
+      ws[C(tot) + r] = { t: 'n', f: `SUM(${C(1)}${r}:${C(n)}${r})` };
+      ws[C(fin) + r] = { t: 'n', f: `${C(tot)}${r}*${state.pct}/100` };
+    });
+    ws['!ref'] = `A1:${C(ap)}${last}`;
+    base = 'doit4me_working_table';
+  }
+  if (!count) { state.reply = 'Nothing to download in this view.'; return render(); }
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  XLSX.writeFile(wb, base + '.xlsx');
+  state.reply = `Downloaded ${count} row(s) from this view as ${base}.xlsx. Totals and final marks are formulas, so they recalculate in Excel.`;
+  render();
+}
+
+/* ---------- Undo and quick actions ---------- */
+const undoStack = [];
+function inTop(i) {
+  if (!state.topN) return true;
+  return state.students.map((s, k) => ({ k, t: totalOf(s) })).sort((a, b) => b.t - a.t).slice(0, state.topN).some(x => x.k === i);
+}
+const snap = () => JSON.stringify({ students: state.students, result: state.result, pct: state.pct, sort: state.sort });
+function pushUndo(before) { undoStack.push(before); if (undoStack.length > 50) undoStack.shift(); }
+function undo() {
+  const prev = undoStack.pop();
+  if (!prev) { state.reply = 'Nothing to undo.'; return render(); }
+  const d = JSON.parse(prev);
+  Object.assign(state, { students: d.students, result: d.result, pct: d.pct, sort: d.sort, detail: null });
+  state.reply = 'Undone.';
+  save(); render();
+}
+// A cell edit or a tick is one undo step: remember the state on focus, compare on leaving the cell
+let editBefore = null;
+$('out').addEventListener('focusin', e => { if (e.target.classList.contains('c') || e.target.classList.contains('ap')) editBefore = snap(); });
+$('out').addEventListener('focusout', e => {
+  if (editBefore !== null && (e.target.classList.contains('c') || e.target.classList.contains('ap'))) {
+    if (snap() !== editBefore) pushUndo(editBefore);
+    editBefore = null;
+    $('qUndo').disabled = !undoStack.length;
+  }
+});
+$('pctSel').onchange = e => {
+  const before = snap();
+  state.pct = +e.target.value;
+  if (snap() !== before) pushUndo(before);
+  state.reply = `Final mark set to ${state.pct}% of the total.`;
+  save(); render();
+};
+$('qAdd').onclick = () => handle('add all the work');
+$('qDownload').onclick = downloadView;
+$('qExport').onclick = () => handle('export excel');
+$('qUndo').onclick = undo;
+const startScan = () => { if (!window.Tesseract) { state.reply = 'The OCR library did not load. Check your internet connection and reload the page.'; return render(); } $('scanIn').click(); };
+$('qScan').onclick = startScan;
+$('chipScan').onclick = startScan;
+$('scanIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openPhoto(f); };
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+});
+
+/* ---------- Text size, clear, start ---------- */
+let scale = 1;
+try { scale = +(localStorage.getItem('doit4me_scale') || 1); } catch (e) {}
+function setScale(d) {
+  scale = Math.min(1.4, Math.max(0.9, +(scale + d).toFixed(2)));
+  document.body.style.zoom = scale;
+  try { localStorage.setItem('doit4me_scale', scale); } catch (e) {}
+}
+document.body.style.zoom = scale;
+$('bigger').onclick = () => setScale(0.1);
+$('smaller').onclick = () => setScale(-0.1);
+$('clearBtn').onclick = () => {
+  try { localStorage.removeItem('doit4me'); } catch (e) {}
+  Object.assign(state, { students: [], labels: [], raw: [], result: null, detail: null, pct: 30, query: '', lastUser: '', reply: 'Cleared. Upload a file to start again.' });
+  $('sheetSearch').value = '';
+  $('fileName').textContent = 'No file loaded';
+  render();
+};
+restore();
+render();
+</script>
+</body>
+</html>
